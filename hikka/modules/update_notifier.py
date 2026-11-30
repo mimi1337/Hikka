@@ -6,11 +6,12 @@
 
 import asyncio
 import contextlib
-
-import git
+import logging
 
 from .. import loader, utils, version
 from ..inline.types import InlineCall
+
+logger = logging.getLogger(__name__)
 
 
 @loader.tds
@@ -31,14 +32,17 @@ class UpdateNotifier(loader.Module):
 
     def get_changelog(self) -> str:
         try:
-            repo = git.Repo()
+            if repo := utils.get_repo():
+                for remote in repo.remotes:
+                    remote.fetch()
 
-            for remote in repo.remotes:
-                remote.fetch()
-
-            if not (
-                diff := repo.git.log([f"HEAD..origin/{version.branch}", "--oneline"])
-            ):
+                if not (
+                    diff := repo.git.log(
+                        [f"HEAD..origin/{version.branch}", "--oneline"]
+                    )
+                ):
+                    return False
+            else:
                 return False
         except Exception:
             return False
@@ -56,17 +60,20 @@ class UpdateNotifier(loader.Module):
 
     def get_latest(self) -> str:
         try:
-            return next(
-                git.Repo().iter_commits(f"origin/{version.branch}", max_count=1)
-            ).hexsha
+            if repo := utils.get_repo():
+                return next(
+                    repo.iter_commits(f"origin/{version.branch}", max_count=1)
+                ).hexsha
+
+            return ""
         except Exception:
             return ""
 
     async def client_ready(self):
-        try:
-            git.Repo()
-        except Exception as e:
-            raise loader.LoadError("Can't load due to repo init error") from e
+        if not utils.get_repo():
+            logger.warning(
+                "Hikka is not a git repository, update notifications are disabled"
+            )
 
         self._markup = lambda: self.inline.generate_markup(
             [
@@ -89,15 +96,16 @@ class UpdateNotifier(loader.Module):
             await asyncio.sleep(60)
             return
 
-        if self._pending not in {utils.get_git_hash(), self._notified}:
+        hash_ = utils.get_git_hash() or "unknown"
+        if self._pending not in {hash_, self._notified}:
             m = await self.inline.bot.send_animation(
                 self.tg_id,
                 "https://t.me/hikari_assets/71",
                 caption=self.strings("update_required").format(
-                    utils.get_git_hash()[:6],
+                    hash_[:6],
                     '<a href="https://github.com/hikariatama/Hikka/compare/{}...{}">{}</a>'
                     .format(
-                        utils.get_git_hash()[:12],
+                        hash_[:12],
                         self.get_latest()[:12],
                         self.get_latest()[:6],
                     ),

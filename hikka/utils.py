@@ -1245,9 +1245,32 @@ def get_git_hash() -> typing.Union[str, bool]:
     :return: Git commit hash
     """
     try:
-        return git.Repo().head.commit.hexsha
+        if repo := get_repo():
+            return repo.head.commit.hexsha
+
+        return False
     except Exception:
         return False
+
+
+def get_repo_path() -> str:
+    """
+    Get path to Hikka repo root
+    :return: Path to the directory containing `hikka` package
+    """
+    return os.path.abspath(os.path.join(get_base_dir(), ".."))
+
+
+@functools.lru_cache(maxsize=1)
+def get_repo() -> typing.Optional[git.Repo]:
+    """
+    Get Hikka git repo
+    :return: `git.Repo` or `None`, if Hikka is not a git repository
+    """
+    try:
+        return git.Repo(get_repo_path(), search_parent_directories=True)
+    except Exception:
+        return None
 
 
 def get_commit_url() -> str:

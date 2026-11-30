@@ -13,7 +13,8 @@ import git
 
 try:
     branch = git.Repo(
-        path=os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        path=os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+        search_parent_directories=True,
     ).active_branch.name
 except Exception:
     branch = "master"

@@ -18,8 +18,6 @@ import typing
 from io import BytesIO
 from sys import version_info
 
-import git
-
 try:
     from PIL import Image
 except Exception:
@@ -29,7 +27,7 @@ else:
 
 from hikkapyro import Client, errors, types
 
-from .. import version
+from .. import utils, version
 from .._internal import restart
 from ..database import Database
 from ..tl_cache import CustomTelegramClient
@@ -161,9 +159,7 @@ class DragonMisc:
 
         self.python_version = f"{version_info[0]}.{version_info[1]}.{version_info[2]}"
 
-        self.gitrepo = git.Repo(
-            path=os.path.abspath(os.path.join(os.path.dirname(version.__file__), ".."))
-        )
+        self.gitrepo = utils.get_repo()
         self.commits_since_tag = 0
         self.userbot_version = version.__version__
 

@@ -600,7 +600,9 @@ class Modules:
 
                 spec = importlib.machinery.ModuleSpec(
                     module_name,
-                    StringLoader(Path(mod).read_text(), user_friendly_origin),
+                    StringLoader(
+                        Path(mod).read_text(encoding="utf-8"), user_friendly_origin
+                    ),
                     origin=user_friendly_origin,
                 )
 
@@ -700,7 +702,7 @@ class Modules:
             )
 
             if origin == "<string>":
-                Path(path).write_text(spec.loader.data.decode())
+                Path(path).write_text(spec.loader.data.decode(), encoding="utf-8")
 
                 logger.debug("Saved class %s to path %s", cls_name, path)
 

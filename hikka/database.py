@@ -145,7 +145,7 @@ class Database(dict):
             return
 
         try:
-            self.update(**json.loads(self._db_file.read_text()))
+            self.update(**json.loads(self._db_file.read_text(encoding="utf-8")))
         except json.decoder.JSONDecodeError:
             logger.warning("Database read failed! Creating new one...")
         except FileNotFoundError:
@@ -223,7 +223,7 @@ class Database(dict):
             return True
 
         try:
-            self._db_file.write_text(json.dumps(self, indent=4))
+            self._db_file.write_text(json.dumps(self, indent=4), encoding="utf-8")
         except Exception:
             logger.exception("Database save failed!")
             return False

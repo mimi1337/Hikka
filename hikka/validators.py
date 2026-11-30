@@ -228,6 +228,15 @@ class Choice(Validator):
         possible_values: typing.List[ConfigAllowedTypes],
     ) -> ConfigAllowedTypes:
         if value not in possible_values:
+            # `value` may have been implicitly converted to another type
+            # (e.g. `ast.literal_eval` turning the string "320" into the
+            # integer 320), so fall back to a string-based comparison to keep
+            # the validator working with such type mismatches and return the
+            # originally allowed value
+            for possible_value in possible_values:
+                if str(value) == str(possible_value):
+                    return possible_value
+
             raise ValidationError(
                 f"Passed value ({value}) is not one of the following:"
                 f" {' / '.join(list(map(str, possible_values)))}"
@@ -265,7 +274,9 @@ class MultiChoice(Validator):
             value = [value]
 
         for item in value:
-            if item not in possible_values:
+            if item not in possible_values and not any(
+                str(item) == str(possible_value) for possible_value in possible_values
+            ):
                 raise ValidationError(
                     f"One of passed values ({item}) is not one of the following:"
                     f" {' / '.join(list(map(str, possible_values)))}"

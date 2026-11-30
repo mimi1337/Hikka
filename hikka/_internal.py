@@ -29,7 +29,10 @@ def get_startup_callback() -> callable:
 
 def die():
     """Platform-dependent way to kill the current process group"""
-    if "DOCKER" in os.environ:
+    if "DOCKER" in os.environ or os.name == "nt":
+        # Windows doesn't provide os.killpg/os.getpgid (they are POSIX-only),
+        # so we can't kill the whole process group via unix signals there.
+        # Just exit cleanly and let the registered atexit handler restart us.
         sys.exit(0)
     else:
         # This one is actually better, because it kills all subprocesses
@@ -56,7 +59,11 @@ def restart():
 
     os.environ["HIKKA_DO_NOT_RESTART"] = "1"
 
-    if "DOCKER" in os.environ:
+    if "DOCKER" in os.environ or os.name == "nt":
+        # On Windows (os.name == "nt") we can't rely on unix signals to restart,
+        # because os.killpg/os.getpgid are unavailable and SIGTERM isn't
+        # delivered the same way. Register the startup callback via atexit
+        # instead, so it runs once the process exits cleanly in die().
         atexit.register(get_startup_callback())
     else:
         # This one is requried for better way of killing to work properly,

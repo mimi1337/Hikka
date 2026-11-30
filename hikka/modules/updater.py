@@ -142,7 +142,7 @@ class UpdaterMod(loader.Module):
 
     async def download_common(self):
         try:
-            repo = Repo(os.path.dirname(utils.get_base_dir()))
+            repo = Repo(utils.get_repo_path())
             origin = repo.remote("origin")
             r = origin.pull()
             new_commit = repo.head.commit
@@ -153,12 +153,15 @@ class UpdaterMod(loader.Module):
                             return True
             return False
         except git.exc.InvalidGitRepositoryError:
-            repo = Repo.init(os.path.dirname(utils.get_base_dir()))
+            repo = Repo.init(utils.get_repo_path())
             origin = repo.create_remote("origin", self.config["GIT_ORIGIN_URL"])
             origin.fetch()
-            repo.create_head("master", origin.refs.master)
-            repo.heads.master.set_tracking_branch(origin.refs.master)
-            repo.heads.master.checkout(True)
+            repo.create_head(version.branch, origin.refs[version.branch])
+            repo.heads[version.branch].set_tracking_branch(
+                origin.refs[version.branch]
+            )
+            repo.heads[version.branch].checkout(True)
+            utils.get_repo.cache_clear()
             return False
 
     @staticmethod
@@ -174,7 +177,7 @@ class UpdaterMod(loader.Module):
                     "install",
                     "-r",
                     os.path.join(
-                        os.path.dirname(utils.get_base_dir()),
+                        utils.get_repo_path(),
                         "requirements.txt",
                     ),
                     "--user",
@@ -188,10 +191,13 @@ class UpdaterMod(loader.Module):
     async def update(self, message: Message):
         try:
             args = utils.get_args_raw(message)
-            current = utils.get_git_hash()
-            upcoming = next(
-                git.Repo().iter_commits(f"origin/{version.branch}", max_count=1)
-            ).hexsha
+            current = utils.get_git_hash() or "unknown"
+            repo = utils.get_repo()
+            upcoming = (
+                next(repo.iter_commits(f"origin/{version.branch}", max_count=1)).hexsha
+                if repo
+                else ""
+            )
             if (
                 "-f" in args
                 or not self.inline.init_complete
@@ -224,7 +230,7 @@ class UpdaterMod(loader.Module):
     ):
         # We don't really care about asyncio at this point, as we are shutting down
         if hard:
-            os.system(f"cd {utils.get_base_dir()} && cd .. && git reset --hard HEAD")
+            os.system(f'cd "{utils.get_repo_path()}" && git reset --hard HEAD')
 
         try:
             if "LAVHOST" in os.environ:

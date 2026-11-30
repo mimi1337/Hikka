@@ -173,7 +173,7 @@ def get_config_key(key: str) -> typing.Union[str, bool]:
     :return: Value of config key or `False`, if it doesn't exist
     """
     try:
-        return json.loads(CONFIG_PATH.read_text()).get(key, False)
+        return json.loads(CONFIG_PATH.read_text(encoding="utf-8")).get(key, False)
     except FileNotFoundError:
         return False
 
@@ -187,7 +187,7 @@ def save_config_key(key: str, value: str) -> bool:
     """
     try:
         # Try to open our newly created json config
-        config = json.loads(CONFIG_PATH.read_text())
+        config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     except FileNotFoundError:
         # If it doesn't exist, just default config to none
         # It won't cause problems, bc after new save
@@ -197,7 +197,7 @@ def save_config_key(key: str, value: str) -> bool:
     # Assign config value
     config[key] = value
     # And save config
-    CONFIG_PATH.write_text(json.dumps(config, indent=4))
+    CONFIG_PATH.write_text(json.dumps(config, indent=4), encoding="utf-8")
     return True
 
 
@@ -411,7 +411,7 @@ class Hikka:
                 api_id, api_hash = (
                     line.strip()
                     for line in (Path(BASE_DIR) / "api_token.txt")
-                    .read_text()
+                    .read_text(encoding="utf-8")
                     .splitlines()
                 )
                 save_config_key("api_id", int(api_id))
@@ -748,12 +748,14 @@ class Hikka:
     async def _badge(self, client: CustomTelegramClient):
         """Call the badge in shell"""
         try:
-            import git
+            repo = utils.get_repo()
 
-            repo = git.Repo()
-
-            build = utils.get_git_hash()
-            diff = repo.git.log([f"HEAD..origin/{version.branch}", "--oneline"])
+            build = utils.get_git_hash() or "unknown"
+            diff = (
+                repo.git.log([f"HEAD..origin/{version.branch}", "--oneline"])
+                if repo
+                else ""
+            )
             upd = "Update required" if diff else "Up-to-date"
 
             logo = (

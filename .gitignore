@@ -174,3 +174,8 @@ Pipfile.lock
 
 hikka.log.*
 unknown_errors.txt
+
+# Local runtime data and credentials
+cookies.txt
+BypassSaver
+InforMod

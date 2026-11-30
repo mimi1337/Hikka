@@ -4,7 +4,6 @@
 # You can redistribute it and/or modify it under the terms of the GNU AGPLv3
 # 🔑 https://www.gnu.org/licenses/agpl-3.0.html
 
-import git
 from hikkatl.tl.types import Message
 from hikkatl.utils import get_display_name
 
@@ -43,8 +42,8 @@ class HikkaInfoMod(loader.Module):
 
     def _render_info(self, inline: bool) -> str:
         try:
-            repo = git.Repo(search_parent_directories=True)
-            diff = repo.git.log([f"HEAD..origin/{version.branch}", "--oneline"])
+            repo = utils.get_repo()
+            diff = repo.git.log([f"HEAD..origin/{version.branch}", "--oneline"]) if repo else ""
             upd = (
                 self.strings("update_required") if diff else self.strings("up-to-date")
             )
